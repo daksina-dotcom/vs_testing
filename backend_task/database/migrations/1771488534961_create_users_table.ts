@@ -10,8 +10,8 @@ export default class extends BaseSchema {
       table.string('email').notNullable().unique()
       table.string('password',255).notNullable()
       table.enum('role',['admin','organiser','participant']).defaultTo('participant')
-      table.timestamp('created_at')
-      table.timestamp('updated_at')
+      table.timestamp('created_at',{useTz:true})
+      table.timestamp('updated_at',{useTz:true})
     })
   }
 

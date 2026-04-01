@@ -1,4 +1,3 @@
-/* color palette from <https://github.com/vuejs/theme> */
 :root {
   --vt-c-white: #ffffff;
   --vt-c-white-soft: #f8f8f8;
@@ -36,6 +35,7 @@
   --section-gap: 160px;
 }
 
+
 @media (prefers-color-scheme: dark) {
   :root {
     --color-background: var(--vt-c-black);
@@ -47,8 +47,11 @@
 
     --color-heading: var(--vt-c-text-dark-1);
     --color-text: var(--vt-c-text-dark-2);
+
+
   }
 }
+
 
 *,
 *::before,
@@ -83,4 +86,165 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* --- GLOBAL BUTTON OVERRIDES --- */
+
+/* 1. Target the button text/content specifically */
+/* This prevents the text from becoming invisible on light backgrounds */
+.v-btn:hover .v-btn__content {
+  color: #ffffff !important;
+}
+
+/* 2. Target the button container on hover */
+.v-btn:hover {
+  /* Forces the background to your dark indigo variable for high contrast */
+  background-color: var(--vt-c-white) !important;
+  
+  /* Disables Vuetify's internal 'overlay' which often causes the black/muddy tint */
+  --v-theme-overlay-multiplier: 0 !important;
+  
+  /* Smooth transition for the background color change */
+  transition: background-color 0.2s ease-in-out;
+}
+
+/* 3. Ensure icons (if any) also turn white on hover */
+.v-btn:hover .v-v-btn__content .v-icon {
+  color: #000000 !important;
+}
+
+/* 4. Fix for the 'Light' theme buttons Specifically */
+/* This ensures that even if Vuetify thinks it's in light mode, the hover stays dark */
+.v-theme--light.v-btn:hover {
+  background-color: var(--vt-c-black-mute) !important;
+}
+
+/* 5. Smooth text color transition */
+.v-btn__content {
+  transition: color 0.2s ease-in-out;
+}
+
+/* 1. Target the background of the list item on hover */
+.v-list-item:hover {
+  background-color: var(--vt-c-black-mute) !important;
+  /* Removes the default light-grey tint */
+  --v-theme-overlay-multiplier: 0 !important;
+}
+
+/* 2. Target the Title and Subtitle text on hover */
+.v-list-item:hover .v-list-item-title,
+.v-list-item:hover .v-list-item-subtitle {
+  color: #ffffff !important;
+}
+
+/* 3. Target any icons (prepend/append) in the list item */
+.v-list-item:hover .v-icon {
+  color: #ffffff !important;
+}
+
+/* 1. Kill the 'Sticky' background color for list items */
+.v-list-item--active, 
+.v-list-item--focused,
+.v-list-item:focus {
+  background-color: transparent !important;
+}
+
+/* 2. Remove the persistent grey overlay that Vuetify adds */
+.v-list-item__overlay {
+  display: none !important;
+}
+
+/* 3. Reset the ripple/state layer for buttons and lists */
+.v-btn::before,
+.v-list-item::before {
+  background-color: transparent !important;
+  opacity: 0 !important;
+}
+
+/* 4. Ensure the multiplier doesn't bring back the #212121 tint */
+:root {
+  --v-hover-opacity: 0 !important;
+  --v-focus-opacity: 0 !important;
+  --v-activated-opacity: 0 !important;
+}
+
+.no-scroll {
+  overflow: hidden !important;
+  height: 100vh;
+}
+
+/* --- FORM INPUT OVERRIDES --- */
+
+/* 1. Remove the default grey background from 'filled' inputs */
+.v-field--variant-filled .v-field__overlay {
+  background-color: transparent !important;
+  opacity: 0 !important;
+}
+
+/* 2. Fix the prepended icon boxes (remove the grey background) */
+.v-field__prepend-inner {
+  background-color: transparent !important;
+  border-right: 1px solid var(--vt-c-divider-light-2);
+  margin-right: 12px;
+  padding-right: 12px;
+}
+
+/* 3. Style the input borders to be consistent */
+.v-field {
+  border: 1px solid var(--vt-c-divider-light-2) !important;
+  border-radius: 8px !important;
+  transition: border-color 0.2s ease;
+}
+
+/* 4. Highlight border on focus/hover using your Teal color */
+.v-field--focused, .v-field:hover {
+  border-color: #6da3a1 !important;
+}
+
+/* 5. Fix the 'White Text' on 'White Background' issue for inputs */
+.v-field__input {
+  color: var(--vt-c-indigo) !important;
+  opacity: 1 !important;
+}
+
+/* 6. Fix for the 'Price' and 'People' suffix/prefix boxes */
+.v-field__prefix, .v-field__suffix {
+  background-color: transparent !important;
+  color: var(--vt-c-text-light-2) !important;
+  font-weight: bold;
+}
+
+/* --- UPDATED FORM INPUT FIXES --- */
+
+/* 1. Kill EVERY background layer in the input */
+.v-field__overlay, 
+.v-field__loader,
+.v-field--variant-filled .v-field__overlay {
+  background-color: transparent !important;
+  display: none !important; /* This removes the grey box entirely */
+}
+
+/* 2. Fix the Prepend Icon Box (the 'T' or Calendar icon) */
+.v-field__prepend-inner {
+  background-color: #f8f8f8 !important; /* Match your white-soft variable */
+  border-right: 1px solid var(--vt-c-divider-light-2) !important;
+  margin-top: 0 !important;
+  padding: 12px !important;
+  align-items: center !important;
+  display: flex;
+}
+
+/* 3. Ensure the main field is pure white */
+.v-field {
+  background-color: white !important;
+  box-shadow: none !important;
+}
+
+/* 4. Fix the alignment of the 'Price' and 'Capacity' suffixes */
+.v-field__prefix, .v-field__suffix {
+  opacity: 1 !important;
+  color: var(--vt-c-indigo) !important;
+  padding: 0 12px !important;
+  background: #fdfdfd; /* Subtle distinction for units */
+  border-left: 1px solid var(--vt-c-divider-light-2);
 }

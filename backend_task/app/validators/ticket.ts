@@ -8,6 +8,7 @@ export const bookTicketValidator = vine.compile(
 
 export const validateTicketValidator = vine.compile(
   vine.object({
-    ticketCode: vine.string().uuid(),
+    ticketCode: vine.string().trim().uuid(),
+    eventName: vine.string().trim().minLength(1),
   })
 )

@@ -21,8 +21,8 @@ export default class extends BaseSchema {
       table.integer('event_id').unsigned().references('id').inTable('events')
       table.integer('payment_id').unsigned().references('id').inTable('payments')
       table.enum('status',['valid','used','cancelled']).defaultTo('valid')
-      table.timestamp('created_at')
-      table.timestamp('updated_at')
+      table.timestamp('created_at',{useTz:true})
+      table.timestamp('updated_at',{useTz:true})
     })
   }
 

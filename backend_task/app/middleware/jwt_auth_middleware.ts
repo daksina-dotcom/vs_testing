@@ -7,24 +7,31 @@ import { inject } from '@adonisjs/core'
 export default class JwtAuthMiddleware {
   constructor(protected jwtService: JwtService) {}
 
-async handle(ctx: HttpContext, next: NextFn) {
-  const authHeader = ctx.request.header('authorization')
-    console.log('Authorization Header1:', ctx.request.header('authorization'))
+  async handle(ctx: HttpContext, next: NextFn) {
+    let token = ctx.request.cookie('authorization')
 
-  console.log('Authorization Header:', authHeader)
+    console.log('Cookie Token Found:', token ? 'Yes' : 'No')
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return ctx.response.unauthorized({ message: 'Missing or invalid token' })
+    if (!token) {
+      token = ctx.request.plainCookie('auth_token')
+      if (token) {
+        console.log('Found as PLAIN cookie, but expected SIGNED. Check your AuthController.')
+      }
+    }
+    if (!token) {
+      console.log('No auth_token cookie found in request headers at all.')
+      return ctx.response.unauthorized({
+        success: false,
+        message: 'Authentication required',
+      })
+    }
+
+    try {
+      const user = await this.jwtService.authenticateRequest(token)
+      ctx.auth_user = user
+      await next()
+    } catch (error) {
+      return ctx.response.unauthorized({ message: error.message })
+    }
   }
-
-  const token = authHeader.split(' ')[1]
-  
-  try {
-    const user = await this.jwtService.authenticateRequest(token)
-    ctx.auth_user = user 
-    await next()
-  } catch (error) {
-    return ctx.response.unauthorized({ message: error.message })
-  }
-}
 }

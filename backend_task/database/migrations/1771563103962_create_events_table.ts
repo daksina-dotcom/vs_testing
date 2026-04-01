@@ -8,12 +8,12 @@ export default class extends BaseSchema {
       table.increments('id').primary()
       table.integer('user_id').unsigned().references('id').inTable('users').onDelete('CASCADE')
       table.string('title').notNullable()
-      table.text('description')
+      table.string('description')
       table.integer('capacity').notNullable()
       table.decimal('price',10,2).notNullable()
       table.dateTime('date').notNullable()
-      table.timestamp('created_at')
-      table.timestamp('updated_at')
+      table.timestamp('created_at',{useTz:true})
+      table.timestamp('updated_at',{useTz:true})
     })
   }
 

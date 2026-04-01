@@ -1,26 +1,29 @@
-@import './base.css';
+  @import './base.css';
 
-/* 1. RESET BODY: Remove the flex and centering that breaks Vuetify */
-body {
-  margin: 0;
-  padding: 0;
-  display: block !important; /* Forces layout to be standard, not flex */
-  place-items: unset !important;
-  background-color: #f5f5f5; 
+  body {
+    margin: 0;
+    padding: 0;
+    display: block !important;
+    place-items: unset !important;
+    background-color: #f5f5f5; 
+  }
+
+  #app {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    width: 100%;
+  }
+
+  a {
+    text-decoration: none;
+    color: #1867C0;
+    transition: 0.3s ease;
+  }
+
+.v-btn:hover .v-icon {
+  color: #ffffff !important;
+  transition: color 0.2s ease-in-out;
 }
 
-/* 2. RESET #APP: Ensure it takes full width */
-#app {
-  max-width: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  display: block !important;
-  width: 100%;
-}
-
-/* 3. Global link styles */
-a {
-  text-decoration: none;
-  color: #1867C0;
-  transition: 0.3s ease;
-}

@@ -1,88 +1,48 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import Event from '#models/event'
-import Ticket from '#models/ticket'
-import Payment from '#models/payment'
-import { v4 as uuidv4 } from 'uuid'
-import PdfService from '#services/pdf_service'
-import path from 'node:path'
+import { inject } from '@adonisjs/core'
+import TicketRepository from '../repositories/ticket_repository.js'
+import { validateTicketValidator, bookTicketValidator } from '#validators/ticket'
 
+@inject()
 export default class TicketController {
-  async bookTicket({ auth_user, response, params }: HttpContext) {
-    if (!auth_user) {
-      return response.unauthorized({ message: 'Please login first' })
-    }
+  constructor(protected ticketRepo: TicketRepository) {}
 
-    // 2. Simply use the ID directly
-    const userId = auth_user.id
-    const eventId = params.id
+  async bookTicket({ request, auth_user, params, response }: HttpContext) {
+    const { quantity } = await request.validateUsing(bookTicketValidator)
+    
+    const result = await this.ticketRepo.bookTicket(params.id, auth_user!, quantity!)
 
-    try{
-        
-        const event = await Event.query().where('id', eventId).withCount('tickets').firstOrFail()
-    
-        if (event.$extras.tickets_count >= event.capacity) {
-          return response.badRequest({ 
-            message: 'This event is full!' 
-        })
-        }
-    
-        const payment = await Payment.create({
-          transactionId: `PAY-${uuidv4().split('-')[0].toUpperCase()}`,
-          amount: event.price,
-          status: 'completed'
-        })
-    
-        const ticket = await Ticket.create({
-          ticketCode: uuidv4(),
-          userId: userId,
-          eventId: event.id,
-          paymentId: payment.id,
-          status: 'valid'
-        })
-    
-        const filePath = await PdfService.generateTicket(ticket, event)
-
-        return response.created({
-        message: 'Booking successful!',
-        ticketCode: ticket.ticketCode,
-        downloadLink: `/tickets/download/${path.basename(filePath)}`
-        })
-
-    }catch(e){
-        return response.internalServerError({
-            message: "Unable to book ticket",
-            error: e.message
-        })
-    }
+    return response.ok({
+      message: `${result.qtyToBook} Ticket(s) booked successfully! Check your email.`,
+      ticketCode: result.ticketCode,
+      success: true
+    })
   }
 
-  async validateTicket({request,auth,response}:HttpContext){
-    const {ticketCode} = request.only(['ticketCode'])
-    const user = auth.getUserOrFail()
+  async index({ auth_user }: HttpContext) {
+    return await this.ticketRepo.getUserTickets(auth_user!.id)
+  }
 
-    if(user.role!=='admin' && user.role!=='organiser'){
-                return response.forbidden("Unauthorised")
-            }
-    const ticket = await Ticket.query().where('ticket_code',ticketCode).first()
+  async download({ auth_user, params, response }: HttpContext) {
+    const { buffer, ticketCode } = await this.ticketRepo.getTicketPdfData(params.id, auth_user!.id)
+    
+    return response
+      .header('Content-Type', 'application/pdf')
+      .header('Content-Disposition', `attachment; filename="Ticket-${ticketCode}.pdf"`)
+      .send(buffer)
+  }
 
-    if(!ticket){
-        return response.notFound({
-            message:"Ticket not found!"
-        })
+  async validateTicket({ request, bouncer, response }: HttpContext) {
+    const { ticketCode, eventName } = await request.validateUsing(validateTicketValidator)
 
-    }else if(ticket.status == 'used'){
-        return response.badRequest({
-            message: "Cannot use a used ticket!"
-        })
-    }
+    await bouncer.with('EventPolicy').authorize('validateTicket')
+    
+    const count = await this.ticketRepo.validateAndCheckIn(ticketCode, eventName)
 
-    ticket.status = 'used'
-
-    await ticket.save()
     return response.ok({
-        message: "Participant checked in successfully!"
+      message: `Check-in successful! Valid for ${count} person(s).`,
+      count,
+      success: true
     })
-
-
   }
 }

@@ -5,27 +5,39 @@ import { useDataStore } from '@/stores/data'
 
 const router = useRouter()
 const dataStore = useDataStore()
-const loginForm = ref(null)
 const loading = ref(false)
+const showSnackbar = ref(false)
+const snackbarMessage = ref('')
+const snackbarColor = ref('success')
+
+import { onMounted, onUnmounted } from 'vue'
+
+onMounted(() => {
+  document.body.classList.add('no-scroll')
+})
+
+onUnmounted(() => {
+  document.body.classList.remove('no-scroll')
+})
 
 const form = reactive({
   email: '',
-  password: ''
+  password: '',
 })
 
 const handleLogin = async () => {
-  const { valid } = await loginForm.value.validate()
-  if (!valid) return
 
   loading.value = true
   try {
     await dataStore.login(form)
-    // Redirect to the events page on success
-    router.push('/events')
+    snackbarMessage.value = 'Login Successful!'
+    snackbarColor.value = 'success'
+    showSnackbar.value = true
+    setTimeout(() => router.push('/events'), 1500)
   } catch (error) {
-    // Handle 401 Unauthorized or other errors
-    const message = error.response?.data?.message || 'Invalid email or password'
-    alert(message)
+    snackbarMessage.value = error.response?.data?.message || 'Invalid email or password'
+    snackbarColor.value = 'error'
+    showSnackbar.value = true
   } finally {
     loading.value = false
   }
@@ -37,8 +49,7 @@ const handleLogin = async () => {
     <v-main class="bg-grey-lighten-4">
       <v-container class="fill-height d-flex justify-center align-center">
         <v-card width="100%" max-width="450" class="elevation-4 rounded-lg">
-          
-          <v-sheet color="#6da3a1" class="pa-6 rounded-t-lg">
+          <v-sheet color="rgb(73 169 166)" class="pa-6 rounded-t-lg">
             <h2 class="text-h5 text-white font-weight-regular">Login</h2>
           </v-sheet>
 
@@ -49,7 +60,7 @@ const handleLogin = async () => {
                 placeholder="Email"
                 variant="outlined"
                 prepend-inner-icon="mdi-email-outline"
-                :rules="[v => !!v || 'Email is required']"
+                :rules="[(v) => !!v || 'Email is required']"
                 class="mb-4"
               ></v-text-field>
 
@@ -59,30 +70,37 @@ const handleLogin = async () => {
                 variant="outlined"
                 prepend-inner-icon="mdi-lock-outline"
                 type="password"
-                :rules="[v => !!v || 'Password is required']"
+                :rules="[(v) => !!v || 'Password is required']"
                 class="mb-6"
               ></v-text-field>
 
               <v-btn
                 type="submit"
-                color="#accfcc"
+                color="rgb(73 169 166)"
                 block
                 size="large"
                 class="text-white font-weight-bold"
                 :loading="loading"
-                flat
+                theme="light"
               >
                 LOG IN
               </v-btn>
             </v-form>
 
             <div class="text-center mt-6">
-              Don't have an account? 
-              <router-link to="/signup" class="text-blue font-weight-bold">SIGN UP</router-link>
+              Don't have an account?
+              <router-link to="/" class="text-secondary font-weight-bold">SIGN UP</router-link>
             </div>
           </v-card-text>
         </v-card>
       </v-container>
     </v-main>
+    <v-snackbar v-model="showSnackbar" :color="snackbarColor" timeout="3000" elevation="24">
+      {{ snackbarMessage }}
+
+      <template v-slot:actions>
+        <v-btn variant="text" @click="showSnackbar = false">Close</v-btn>
+      </template>
+    </v-snackbar>
   </v-app>
 </template>

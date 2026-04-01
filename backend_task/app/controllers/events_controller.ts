@@ -1,98 +1,64 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import Event from '#models/event'
+import { inject } from '@adonisjs/core'
+import EventRepository from '../repositories/event_repository.js'
+import { paginateEventValidator, createEventValidator, editEventValidator } from '#validators/event'
+
+@inject()
 export default class EventController {
-    async getEvents({response}:HttpContext){
-        try{
+  constructor(protected eventRepo: EventRepository) {}
 
-            const eventData = await Event.query().orderBy('title')
-            return response.ok({
-                message:'Successfully fetched events',
-                data:eventData
-            })
-        }catch(e){
-            response.internalServerError({
-                message:"Unable to fetch events",
-                error: e.message
-            })
-        }
+  async getEvents({ request }: HttpContext) {
+    const payload = await request.validateUsing(paginateEventValidator)
+    const page = payload.page || 1
+    const limit = payload.limit || 4
+    const result = await this.eventRepo.getAll(page, limit)
+
+    return{
+      message: 'Successfully fetched events',
+      success: true,
+      ...result,
     }
+  }
 
-    async createEvent({response,auth_user,request}:HttpContext){
-        try{
-            if (!auth_user) {
-            return response.unauthorized({ message: "Authentication required" })
-        }
+  async createEvent({ auth_user, bouncer, request }: HttpContext) {
+    await bouncer.with('EventPolicy').authorize('create')
+    const eventData = await request.validateUsing(createEventValidator)
+    const event = await this.eventRepo.create(eventData, auth_user!.id)
 
-        // 2. Authorization check: Ensure only admins or organisers can create events
-        if (auth_user.role !== 'admin' && auth_user.role !== 'organiser') {
-            return response.forbidden({ message: "You do not have permission to create events" })
-        }
-            const eventData = request.only(['title','description','capacity','price','date'])
-    
-            const event = await Event.create({
-                ...eventData,
-                userId:auth_user.id
-    
-            })
-
-            return response.created({
-                message:"Event created successfully",
-                data:event
-            })
-        }catch(e){
-            return response.badRequest({
-                message: "Failed to create event",
-                error: e.message
-            })
-        }
+    return{
+      message: 'Event created successfully',
+      success: true,
+      data: event,
     }
+  }
 
-    async editEvent({request,auth,response,params}:HttpContext){
-        try{
-
-            const user = auth.getUserOrFail()
-            const event = await Event.findOrFail(params.id)
-            if(event.userId !==user.id && user.role!=='admin'){
-                return response.forbidden("Not allowed to edit events")
-            }
-            const eventData = request.only(['title','description','capacity','price','date'])
-    
-            event.merge(eventData)
-
-            await event.save()
-
-            return response.ok({
-                message:"Event edited successfully",
-                editedData:event
-            })
-        }catch(e){
-            return response.badRequest({
-                message: "Failed to edit event",
-                error: e.message
-            })
-        }
+  async editEvent({ request, bouncer, params }: HttpContext) {
+    const event = await this.eventRepo.findById(params.id)
+    console.log("Event detail: ",event)
+    await bouncer.with('EventPolicy').authorize('edit', event)
+    const eventData = await request.validateUsing(editEventValidator,{
+    data: { 
+      ...request.all(),
+      id: params.id 
     }
-    
-    async deleteEvent({auth,response,params}:HttpContext){
-        try{
+  })
+    const updatedEvent = await this.eventRepo.update(event, eventData)
 
-            const user = auth.getUserOrFail()
-            const event = await Event.findOrFail(params.id)
-            if(event.userId !==user.id && user.role!=='admin'){
-                return response.forbidden("Not allowed to delete events")
-            }
-    
-            await event.delete()
-
-            return response.ok({
-                message:"Event deleted successfully",
-            })
-        }catch(e){
-            return response.notFound({
-                message: "Failed to delete event",
-                error: e.message
-            })
-        }
+    return {
+      message: 'Event edited successfully',
+      success: true,
+      editedData: updatedEvent,
     }
-    
+  }
+
+  async deleteEvent({ bouncer, params }: HttpContext) {
+    const event = await this.eventRepo.findById(params.id)
+    await bouncer.with('EventPolicy').authorize('edit', event)
+    await this.eventRepo.delete(params.id)
+
+    return {
+      message: 'Event deleted successfully',
+      success: true,
+    }
+  }
 }

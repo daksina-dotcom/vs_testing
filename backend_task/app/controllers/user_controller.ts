@@ -15,25 +15,5 @@ export default class UserController {
         }catch(e){
             throw e
         }
-
     }
-
-    // async getUser({params,response}:HttpContext){
-    //     const userId = params.id
-    //     const query = User.query()
-
-    //     try{
-
-    //         if(userId){
-    //             query.where('id',userId)
-    //         }
-    
-    //         const users = await query()
-    //         return response.ok(users)
-    //     }catch(e){
-    //         throw e
-    //     }
-
-    // }
-
 }

@@ -6,7 +6,7 @@ const REFRESH_TOKEN_SECRET = env.get('JWT_REFRESH_SECRET', 'refresh_secret')
 
 export default class JwtUtils {
   static generateAccessToken(payload: object) {
-    return jwt.sign(payload, ACCESS_TOKEN_SECRET, { expiresIn: '15m' })
+    return jwt.sign(payload, ACCESS_TOKEN_SECRET, { expiresIn: '2h' })
   }
 
   static generateRefreshToken(payload: object) {
@@ -15,7 +15,7 @@ export default class JwtUtils {
 
   static verifyRefreshToken(token: string) {
     try {
-      return jwt.verify(token, REFRESH_TOKEN_SECRET) as any
+      return jwt.verify(token, REFRESH_TOKEN_SECRET)
     } catch (error) {
       return error.message
     }
@@ -23,7 +23,7 @@ export default class JwtUtils {
 
   static verifyAccessToken(token: string) {
     try {
-      return jwt.verify(token, ACCESS_TOKEN_SECRET) as any
+      return jwt.verify(token, ACCESS_TOKEN_SECRET)
     } catch (error) {
       return error.message
     }
